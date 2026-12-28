@@ -17,6 +17,7 @@ const NAV_ITEMS = [
   { href: "/story-builder", label: "Naskah" },
   { href: "/metadata", label: "Metadata" },
   { href: "/thumbnail-prompt", label: "Thumbnail" },
+  { href: "/render-video", label: "Render Video" },
   { href: "/ideas", label: "Kelola Ide" }, // sesuaikan dengan route-mu
 ];
 
