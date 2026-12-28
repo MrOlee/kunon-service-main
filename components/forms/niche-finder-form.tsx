@@ -3,6 +3,8 @@
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import PlatformSelect from "@/components/PlatformSelect";
+import { platformLabel, platformSearchUrl, type Platform } from "@/lib/platforms";
 
 type Region = "id" | "us";
 type TimeRange = "1d" | "7d" | "30d";
@@ -16,6 +18,7 @@ type IdeaResult = {
 };
 
 export default function NicheFinderForm() {
+  const [platform, setPlatform] = useState<Platform>("youtube");
   const [keyword, setKeyword] = useState("");
   const [region, setRegion] = useState<Region>("id");
   const [timeRange, setTimeRange] = useState<TimeRange>("1d");
@@ -42,6 +45,7 @@ export default function NicheFinderForm() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           keyword: keyword.trim(),
+          platform,
           region,
           timeRange,
         }),
@@ -80,6 +84,7 @@ export default function NicheFinderForm() {
       keyword: keyword.trim(),
       region,
       time_range: timeRange,
+      platform,
     });
 
     if (error) {
@@ -92,16 +97,16 @@ export default function NicheFinderForm() {
 
   const handleMetadata = (idea: IdeaResult) => {
     const params = new URLSearchParams({
+      platform,
       title: idea.idea,
       category: idea.category ?? "",
     });
     router.push(`/metadata?${params.toString()}`);
   };
 
-  const handleOpenYoutube = (idea: IdeaResult) => {
-    const q = encodeURIComponent(idea.idea || keyword);
+  const handleOpenPlatform = (idea: IdeaResult) => {
     window.open(
-      `https://www.youtube.com/results?search_query=${q}`,
+      platformSearchUrl(platform, idea.idea || keyword),
       "_blank",
       "noopener,noreferrer"
     );
@@ -121,6 +126,7 @@ export default function NicheFinderForm() {
         </p>
 
         <form onSubmit={handleSearch} className="space-y-4">
+          <PlatformSelect value={platform} onChange={setPlatform} />
           {/* Cari berdasarkan keyword */}
           <div>
             <label className="block text-[11px] font-bold uppercase mb-1">
@@ -240,7 +246,7 @@ export default function NicheFinderForm() {
           </h2>
           {hasResults && (
             <span className="text-[10px] md:text-[11px]">
-              Menampilkan {results.length} ide
+              Menampilkan {results.length} ide {platformLabel(platform)}
             </span>
           )}
         </div>
@@ -303,7 +309,7 @@ export default function NicheFinderForm() {
                   <td className="border-2 border-black px-2 py-2 text-center">
                     <button
                       type="button"
-                      onClick={() => handleOpenYoutube(idea)}
+                      onClick={() => handleOpenPlatform(idea)}
                       className="border-2 border-black px-2 py-1 text-[10px] font-bold uppercase bg-white shadow-[2px_2px_0_0_rgba(0,0,0,1)] hover:bg-[#fff1a6]"
                     >
                       Tampilkan Video

@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { isPlatform, platformFormat } from "@/lib/platforms";
 
 type Volume = "High" | "Medium" | "Low";
 
@@ -11,13 +12,16 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const {
       keyword,
+      platform: rawPlatform,
       region,
       timeRange,
     }: {
       keyword: string;
+      platform?: string;
       region: "id" | "us";
       timeRange: "1d" | "7d" | "30d";
     } = body;
+    const platform = isPlatform(rawPlatform) ? rawPlatform : "youtube";
 
     if (!keyword) {
       return NextResponse.json(
@@ -27,9 +31,10 @@ export async function POST(req: NextRequest) {
     }
 
     const prompt = `
-Kamu adalah asisten riset ide konten YouTube Shorts.
+Kamu adalah asisten riset ide konten ${platformFormat(platform)}. Sesuaikan gaya hook, durasi, dan format judul dengan kebiasaan penonton ${platformFormat(platform)}.
 
 Cari 5-10 ide video berdasarkan:
+- platform: "${platformFormat(platform)}"
 - keyword: "${keyword}"
 - region: "${region}"
 - timeRange: "${timeRange}"

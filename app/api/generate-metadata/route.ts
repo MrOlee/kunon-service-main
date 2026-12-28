@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { GoogleGenerativeAI } from "@google/generative-ai";
+import { isPlatform, platformFormat } from "@/lib/platforms";
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
 const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
@@ -32,25 +33,29 @@ export async function POST(req: NextRequest) {
       description,
       tags,
       language,
+      platform: rawPlatform,
     }: {
       title: string;
       description: string;
       tags: string;
       language: "id" | "en";
+      platform?: string;
     } = body;
+    const platform = isPlatform(rawPlatform) ? rawPlatform : "youtube";
 
     const prompt = `
-Kamu adalah pakar SEO YouTube Short.
+Kamu adalah pakar SEO dan caption ${platformFormat(platform)}.
 
 Data awal:
 - Judul: ${title}
 - Deskripsi: ${description}
 - Tags awal (comma separated): ${tags}
+- Platform: ${platformFormat(platform)}
 - Bahasa: ${language === "id" ? "Indonesia" : "English"}
 
 Tugas:
 1. Perbaiki / optimalkan judul agar lebih klik-able, tetap natural.
-2. Tulis deskripsi 2-3 paragraf singkat, optimasi keyword tapi tidak spam.
+2. Tulis deskripsi/caption 2-3 paragraf singkat sesuai gaya ${platformFormat(platform)}, optimasi keyword tapi tidak spam. Untuk Facebook dan TikTok, buat caption yang mengundang komentar dan bagikan.
 3. Buat daftar 15-25 tags yang relevan (tanpa #).
 
 SANGAT PENTING:

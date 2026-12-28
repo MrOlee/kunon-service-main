@@ -6,6 +6,8 @@ import { Suspense } from "react";
 import { useState, useEffect } from "react";
 import AppShell from "@/components/layout/AppShell";
 import { useSearchParams } from "next/navigation";
+import PlatformSelect from "@/components/PlatformSelect";
+import { isPlatform, platformLabel, type Platform } from "@/lib/platforms";
 
 function MetadataContent() {
   const searchParams = useSearchParams();
@@ -14,11 +16,14 @@ function MetadataContent() {
   const [description, setDescription] = useState("");
   const [tags, setTags] = useState("");
   const [language, setLanguage] = useState<"id" | "en">("id");
+  const [platform, setPlatform] = useState<Platform>("youtube");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // 🔹 ambil title & category dari URL (?title=...&category=...)
   useEffect(() => {
+    const qPlatform = searchParams.get("platform");
+    if (isPlatform(qPlatform)) setPlatform(qPlatform);
     const qTitle = searchParams.get("title");
     const qCategory = searchParams.get("category");
 
@@ -29,7 +34,7 @@ function MetadataContent() {
           qCategory ? ` (${qCategory})` : ""
         }. Sesuaikan deskripsi ini dengan gaya kontenmu.`
       );
-      setTags("short, shorts, tiktok, youtube shorts");
+      setTags("short, shorts, viral, fyp");
     }
   }, [searchParams]);
 
@@ -46,6 +51,7 @@ function MetadataContent() {
           description,
           tags,
           language,
+          platform,
         }),
       });
 
@@ -72,8 +78,8 @@ function MetadataContent() {
 
   return (
     <AppShell
-      title="Metadata YouTube"
-      subtitle="Generate judul, deskripsi, dan tag untuk video short kamu."
+      title={`Metadata ${platformLabel(platform)}`}
+      subtitle="Generate judul, deskripsi/caption, dan tag untuk YouTube, Facebook, atau TikTok."
     >
       <div className="grid gap-6 lg:grid-cols-2 text-xs md:text-sm">
         {/* LEFT: FORM */}
@@ -84,6 +90,8 @@ function MetadataContent() {
               {language === "id" ? "Bahasa: ID" : "Language: EN"}
             </span>
           </div>
+
+          <PlatformSelect value={platform} onChange={setPlatform} />
 
           <div className="space-y-1">
             <label className="font-bold">Judul</label>
@@ -155,11 +163,11 @@ function MetadataContent() {
         <div className="border-4 border-black bg-white p-4 md:p-5 shadow-[6px_6px_0_0_rgba(0,0,0,1)]">
           <div className="border-2 border-black p-3 bg-[#f4f4f4] mb-3">
             <p className="text-[10px] uppercase font-bold mb-1">
-              Preview Metadata YouTube
+              Preview Metadata {platformLabel(platform)}
             </p>
             <p className="text-[11px]">
               Ini adalah contoh tampilan judul, deskripsi, dan tag yang akan
-              kamu gunakan di YouTube.
+              kamu gunakan di {platformLabel(platform)}.
             </p>
           </div>
 

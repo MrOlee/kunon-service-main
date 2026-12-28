@@ -5,12 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
 import { getSupabaseClient } from "@/lib/supabase/client";
+import { isPlatform, platformLabel, type Platform } from "@/lib/platforms";
 
 type SavedIdea = {
   id: string;
   title: string;
   category: string;
   volume: string;
+  platform: Platform;
   createdAt: Date | null;
 };
 
@@ -29,7 +31,7 @@ export default function IdeasPage() {
     async function loadIdeas() {
       const { data, error: queryError } = await supabase
         .from("ideas")
-        .select("id, title, category, volume, created_at")
+        .select("id, title, category, volume, platform, created_at")
         .order("created_at", { ascending: false });
 
       if (!active) return;
@@ -42,6 +44,7 @@ export default function IdeasPage() {
             title: row.title ?? "",
             category: row.category ?? "",
             volume: row.volume ?? "-",
+            platform: isPlatform(row.platform) ? row.platform : "youtube",
             createdAt: row.created_at ? new Date(row.created_at) : null,
           }))
         );
@@ -159,6 +162,9 @@ export default function IdeasPage() {
                   Kategori
                 </th>
                 <th className="border-2 border-black bg-[#ffd84f] px-2 py-2">
+                  Platform
+                </th>
+                <th className="border-2 border-black bg-[#ffd84f] px-2 py-2">
                   Volume
                 </th>
                 <th className="border-2 border-black bg-[#ffd84f] px-2 py-2">
@@ -180,6 +186,9 @@ export default function IdeasPage() {
                   </td>
                   <td className="border-2 border-black px-2 py-2">
                     {idea.category || "-"}
+                  </td>
+                  <td className="border-2 border-black px-2 py-2 text-center font-bold">
+                    {platformLabel(idea.platform)}
                   </td>
                   <td className="border-2 border-black px-2 py-2 text-center">
                     {idea.volume || "-"}
