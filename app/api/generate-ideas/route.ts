@@ -4,7 +4,7 @@ import { GoogleGenerativeAI } from "@google/generative-ai";
 type Volume = "High" | "Medium" | "Low";
 
 const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
-const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
 export async function POST(req: NextRequest) {
   try {
