@@ -2,8 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { useRouter } from "next/navigation";
-import { auth } from "@/lib/firebase";
-import { signInWithEmailAndPassword } from "firebase/auth";
+import { getSupabaseClient } from "@/lib/supabase/client";
 
 export default function AuthPage() {
   const [email, setEmail] = useState("");
@@ -19,17 +18,19 @@ export default function AuthPage() {
     setLoading(true);
 
     try {
-      await signInWithEmailAndPassword(auth, email, password);
+      const { error } = await getSupabaseClient().auth.signInWithPassword({
+        email,
+        password,
+      });
+      if (error) throw error;
       router.push("/niche-finder");
-    } catch (err: any) {
-      console.error(err);
-      let msg = "Terjadi kesalahan saat login.";
-
-      if (err.code === "auth/invalid-credential") {
-        msg = "Email atau password salah.";
-      }
-
-      setError(msg);
+    } catch (err) {
+      const message = err instanceof Error ? err.message : "";
+      setError(
+        message.toLowerCase().includes("invalid login credentials")
+          ? "Email atau password salah."
+          : "Terjadi kesalahan saat login."
+      );
     } finally {
       setLoading(false);
     }
@@ -41,7 +42,7 @@ export default function AuthPage() {
         {/* Header */}
         <header className="border-b-4 border-black bg-[#ffd84f] px-5 py-3">
           <p className="text-[11px] md:text-xs font-semibold uppercase">
-            AI Short Generator — Login
+            AI Short Generator - Login
           </p>
         </header>
 

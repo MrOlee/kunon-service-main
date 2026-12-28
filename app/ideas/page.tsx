@@ -4,19 +4,10 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import AppShell from "@/components/layout/AppShell";
-import { auth, db } from "@/lib/firebase";
-import {
-  collection,
-  onSnapshot,
-  query,
-  orderBy,
-  deleteDoc,
-  doc,
-} from "firebase/firestore";
-import { onAuthStateChanged } from "firebase/auth";
+import { getSupabaseClient } from "@/lib/supabase/client";
 
 type SavedIdea = {
-  id: string;            // Firestore doc id
+  id: string;
   title: string;
   category: string;
   volume: string;
@@ -31,67 +22,80 @@ export default function IdeasPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    // 🔐 cek login dulu
-    const unsubAuth = onAuthStateChanged(auth, (user) => {
+    const supabase = getSupabaseClient();
+    let channel: ReturnType<typeof supabase.channel> | undefined;
+    let active = true;
+
+    async function loadIdeas() {
+      const { data, error: queryError } = await supabase
+        .from("ideas")
+        .select("id, title, category, volume, created_at")
+        .order("created_at", { ascending: false });
+
+      if (!active) return;
+      if (queryError) {
+        setError("Gagal memuat ide. Coba refresh halaman.");
+      } else {
+        setIdeas(
+          (data ?? []).map((row) => ({
+            id: row.id,
+            title: row.title ?? "",
+            category: row.category ?? "",
+            volume: row.volume ?? "-",
+            createdAt: row.created_at ? new Date(row.created_at) : null,
+          }))
+        );
+        setError(null);
+      }
+      setLoading(false);
+    }
+
+    async function start() {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!active) return;
+      setAuthChecking(false);
       if (!user) {
-        setAuthChecking(false);
-        router.push("/auth");
+        router.push("/");
         return;
       }
 
-      // ✅ kalau sudah login → listen Firestore real-time
-      const colRef = collection(db, "users", user.uid, "ideas");
-      const q = query(colRef, orderBy("createdAt", "desc"));
+      await loadIdeas();
+      channel = supabase
+        .channel("ideas-changes")
+        .on(
+          "postgres_changes",
+          {
+            event: "*",
+            schema: "public",
+            table: "ideas",
+            filter: `user_id=eq.${user.id}`,
+          },
+          () => void loadIdeas()
+        )
+        .subscribe();
+    }
 
-      const unsubIdeas = onSnapshot(
-        q,
-        (snapshot) => {
-          const list: SavedIdea[] = snapshot.docs.map((d) => {
-            const raw = d.data() as any;
-            return {
-              id: d.id,
-              // support dua skema: raw.idea (dari NicheFinder) atau raw.title
-              title: raw.title ?? raw.idea ?? "",
-              category: raw.category ?? "",
-              volume: raw.volume ?? "-",
-              createdAt: raw.createdAt?.toDate ? raw.createdAt.toDate() : null,
-            };
-          });
-
-          setIdeas(list);
-          setLoading(false);
-          setError(null);
-        },
-        (err) => {
-          console.error("Error onSnapshot ideas:", err);
-          setError("Gagal memuat ide. Coba refresh halaman.");
-          setLoading(false);
-        }
-      );
-
-      setAuthChecking(false);
-
-      return () => unsubIdeas();
-    });
-
-    return () => unsubAuth();
+    void start();
+    return () => {
+      active = false;
+      if (channel) void supabase.removeChannel(channel);
+    };
   }, [router]);
 
   const handleDelete = async (id: string) => {
-    const user = auth.currentUser;
-    if (!user) {
-      alert("Kamu belum login.");
-      return;
-    }
     if (!confirm("Hapus ide ini dari daftar?")) return;
 
-    try {
-      await deleteDoc(doc(db, "users", user.uid, "ideas", id));
-      // tidak perlu setIdeas manual, onSnapshot akan update otomatis
-    } catch (err) {
-      console.error(err);
+    const { error: deleteError } = await getSupabaseClient()
+      .from("ideas")
+      .delete()
+      .eq("id", id);
+    if (deleteError) {
       alert("Gagal menghapus ide. Coba lagi sebentar lagi.");
+      return;
     }
+    setIdeas((current) => current.filter((idea) => idea.id !== id));
   };
 
   const hasIdeas = ideas.length > 0;

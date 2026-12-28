@@ -3,8 +3,8 @@
 import { ReactNode, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { auth } from "@/lib/firebase";
-import { onAuthStateChanged, signOut, User } from "firebase/auth";
+import type { User } from "@supabase/supabase-js";
+import { getSupabaseClient } from "@/lib/supabase/client";
 
 interface AppShellProps {
   title: string;
@@ -26,25 +26,24 @@ export default function AppShell({ title, subtitle, children }: AppShellProps) {
   const [user, setUser] = useState<User | null>(null);
   const [checkingAuth, setCheckingAuth] = useState(true);
 
-  // 🔐 Proteksi: semua page yang pakai AppShell wajib login
   useEffect(() => {
-    const unsub = onAuthStateChanged(auth, (u) => {
-      if (!u) {
-        setUser(null);
-        setCheckingAuth(false);
-        router.push("/"); // kembali ke halaman login/root
-        return;
-      }
-      setUser(u);
+    const supabase = getSupabaseClient();
+    const {
+      data: { subscription },
+    } = supabase.auth.onAuthStateChange((_event, session) => {
+      const currentUser = session?.user ?? null;
+      setUser(currentUser);
       setCheckingAuth(false);
+      if (!currentUser) router.push("/");
     });
 
-    return () => unsub();
+    return () => subscription.unsubscribe();
   }, [router]);
 
   const handleLogout = async () => {
     try {
-      await signOut(auth);
+      const { error } = await getSupabaseClient().auth.signOut();
+      if (error) throw error;
       router.push("/"); // setelah logout balik ke login
     } catch (err) {
       console.error(err);
@@ -100,7 +99,7 @@ export default function AppShell({ title, subtitle, children }: AppShellProps) {
               <div className="flex items-center gap-2">
                 {user && (
                   <span className="hidden md:inline-block text-[11px] font-semibold px-2 py-1 border-2 border-black bg-white">
-                    {user.displayName || user.email}
+                    {user.user_metadata?.full_name || user.email}
                   </span>
                 )}
                 <button

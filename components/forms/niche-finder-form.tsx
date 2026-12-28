@@ -2,8 +2,7 @@
 
 import { useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { auth, db } from "@/lib/firebase";
-import { collection, addDoc, serverTimestamp } from "firebase/firestore";
+import { getSupabaseClient } from "@/lib/supabase/client";
 
 type Region = "id" | "us";
 type TimeRange = "1d" | "7d" | "30d";
@@ -54,49 +53,41 @@ export default function NicheFinderForm() {
       }
 
       setResults(Array.isArray(data.ideas) ? data.ideas : []);
-    } catch (err: any) {
-      console.error("Error fetch /api/generate-ideas:", err);
-      setErrorMsg(err?.message || "Terjadi kesalahan saat ambil ide.");
+    } catch (err) {
+      setErrorMsg(
+        err instanceof Error ? err.message : "Terjadi kesalahan saat ambil ide."
+      );
     } finally {
       setLoading(false);
     }
   };
 
   const handleSave = async (idea: IdeaResult) => {
-    const user = auth.currentUser;
+    const supabase = getSupabaseClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
     if (!user) {
       alert("Kamu belum login.");
       return;
     }
 
-    try {
-      await addDoc(collection(db, "users", user.uid, "ideas"), {
-        title: idea.idea,
-        category: idea.category ?? "",
-        volume: idea.volume ?? "-",
-        keyword: keyword.trim(),
-        region,
-        timeRange,
-        createdAt: serverTimestamp(),
-      });
+    const { error } = await supabase.from("ideas").insert({
+      user_id: user.id,
+      title: idea.idea,
+      category: idea.category ?? "",
+      volume: idea.volume ?? "-",
+      keyword: keyword.trim(),
+      region,
+      time_range: timeRange,
+    });
 
-      alert("Ide disimpan ke menu Kelola Ide ✅");
-    } catch (err: any) {
-      console.error("Gagal save ke Firestore:", err);
-
-      if (err.code === "permission-denied") {
-        alert(
-          "Gagal menyimpan ide (permission-denied).\n\n" +
-            "Cek lagi rules Firestore kamu, pastikan user yang login boleh menulis ke /users/{uid}/ideas."
-        );
-      } else {
-        alert(
-          `Gagal menyimpan ide. Coba lagi sebentar lagi.\n\nDetail: ${
-            err.message || err.code || "unknown error"
-          }`
-        );
-      }
+    if (error) {
+      alert(`Gagal menyimpan ide. Coba lagi sebentar lagi.\n\nDetail: ${error.message}`);
+      return;
     }
+
+    alert("Ide disimpan ke menu Kelola Ide ✅");
   };
 
   const handleMetadata = (idea: IdeaResult) => {
