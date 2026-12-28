@@ -1,11 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { generateGeminiText } from "@/lib/gemini";
 import { isPlatform, platformFormat } from "@/lib/platforms";
 
 type Volume = "High" | "Medium" | "Low";
 
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
-const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
 export async function POST(req: NextRequest) {
   try {
@@ -48,8 +46,7 @@ Setiap item harus seperti ini:
 }
 `;
 
-    const result = await model.generateContent(prompt);
-    const text = result.response.text().trim();
+    const text = (await generateGeminiText(prompt)).trim();
 
     let ideas: any[] = [];
     try {

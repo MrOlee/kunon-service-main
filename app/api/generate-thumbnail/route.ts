@@ -1,9 +1,7 @@
 // app/api/generate-thumbnail/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { generateGeminiText } from "@/lib/gemini";
 
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
-const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
 export async function POST(req: NextRequest) {
   try {
@@ -35,8 +33,7 @@ menggunakan kata kunci penting untuk thumbnail YouTube (clickable, high contrast
 Balas HANYA prompt final, tanpa penjelasan lain.
 `;
 
-    const result = await model.generateContent(prompt);
-    const finalPrompt = result.response.text().trim();
+    const finalPrompt = (await generateGeminiText(prompt)).trim();
 
     return NextResponse.json({ prompt: finalPrompt });
   } catch (err: any) {

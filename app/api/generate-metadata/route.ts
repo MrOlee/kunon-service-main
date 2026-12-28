@@ -1,9 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { generateGeminiText } from "@/lib/gemini";
 import { isPlatform, platformFormat } from "@/lib/platforms";
 
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
-const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
 // helper untuk ambil objek JSON dari respon Gemini
 function extractJsonObject(raw: string) {
@@ -72,8 +70,7 @@ Contoh struktur:
 }
 `;
 
-    const result = await model.generateContent(prompt);
-    const rawText = result.response.text().trim();
+    const rawText = (await generateGeminiText(prompt)).trim();
 
     console.log("RAW GEMINI METADATA RESPONSE:", rawText);
 

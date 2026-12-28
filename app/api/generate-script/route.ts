@@ -1,9 +1,7 @@
 // app/api/generate-script/route.ts
 import { NextRequest, NextResponse } from "next/server";
-import { GoogleGenerativeAI } from "@google/generative-ai";
+import { generateGeminiText } from "@/lib/gemini";
 
-const genAI = new GoogleGenerativeAI(process.env.GOOGLE_API_KEY!);
-const model = genAI.getGenerativeModel({ model: "gemini-2.5-flash" });
 
 export async function POST(req: NextRequest) {
   try {
@@ -64,8 +62,7 @@ Gunakan bahasa Indonesia santai yang cocok untuk TikTok / Reels / Shorts.
 Jangan jelaskan instruksi lagi, langsung tulis scriptnya.
 `;
 
-    const result = await model.generateContent(prompt);
-    const story = result.response.text().trim();
+    const story = (await generateGeminiText(prompt)).trim();
 
     return NextResponse.json({ story });
   } catch (err: any) {
