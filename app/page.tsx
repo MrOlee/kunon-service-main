@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useState } from "react";
+import { FormEvent, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase/client";
 
@@ -11,6 +11,13 @@ export default function AuthPage() {
   const [error, setError] = useState<string | null>(null);
 
   const router = useRouter();
+
+  useEffect(() => {
+    const hash = window.location.hash;
+    if (hash.includes("access_token=") || hash.includes("type=invite") || hash.includes("type=recovery")) {
+      router.replace(`/auth/update-password${hash}`);
+    }
+  }, [router]);
 
   const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
     e.preventDefault();
