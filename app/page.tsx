@@ -1,6 +1,7 @@
 "use client";
 
 import { FormEvent, useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { getSupabaseClient } from "@/lib/supabase/client";
 
@@ -102,6 +103,12 @@ export default function AuthPage() {
               {loading ? "Memproses..." : "Masuk ke Dashboard"}
             </button>
           </form>
+          <p className="mt-4 text-[11px] md:text-xs">
+            Belum punya akun?{" "}
+            <Link href="/auth/sign-up" className="font-bold underline">
+              Buat akun sendiri
+            </Link>
+          </p>
         </section>
       </div>
     </main>
